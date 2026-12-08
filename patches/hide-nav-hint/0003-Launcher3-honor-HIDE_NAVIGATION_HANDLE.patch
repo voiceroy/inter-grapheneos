@@ -8,6 +8,9 @@ When the setting is enabled, the stashed handle's dedicated alpha
 channel is set to 0 so the pill is not drawn. Reserved space and
 legacy-app layout are left unchanged.
 
+Rebased onto GrapheneOS 2026120600. The stashed-handle alpha channels
+were renumbered, so HIDE_NAV_HANDLE is channel 6.
+
 Apply inside packages/apps/Launcher3:
   git apply 0003-Launcher3-honor-HIDE_NAVIGATION_HANDLE.patch
 
@@ -20,16 +23,16 @@ Head:   0xALUCARD:hide-nav-hint @ 225fc12747a0d17e6b31db7d959ac1fdfd44ef92
  3 files changed, 20 insertions(+), 1 deletion(-)
 
 diff --git a/quickstep/src/com/android/launcher3/taskbar/StashedHandleViewController.java b/quickstep/src/com/android/launcher3/taskbar/StashedHandleViewController.java
-index 88997e1..2dcbe64 100644
+index e440ffe230..efd00aec7a 100644
 --- a/quickstep/src/com/android/launcher3/taskbar/StashedHandleViewController.java
 +++ b/quickstep/src/com/android/launcher3/taskbar/StashedHandleViewController.java
 @@ -71,7 +71,8 @@ public class StashedHandleViewController implements TaskbarControllers.LoggableT
-     public static final int ALPHA_INDEX_NUDGED = 4;
-     public static final int ALPHA_INDEX_ALL_SET_TRANSITION = 5;
-     public static final int ALPHA_INDEX_CUEBAR_HIDDEN = 6;
--    private static final int NUM_ALPHA_CHANNELS = 7;
-+    public static final int ALPHA_INDEX_HIDE_NAV_HANDLE = 7;
-+    private static final int NUM_ALPHA_CHANNELS = 8;
+     public static final int ALPHA_INDEX_NUDGED = 3;
+     public static final int ALPHA_INDEX_ALL_SET_TRANSITION = 4;
+     public static final int ALPHA_INDEX_CUEBAR_HIDDEN = 5;
+-    private static final int NUM_ALPHA_CHANNELS = 6;
++    public static final int ALPHA_INDEX_HIDE_NAV_HANDLE = 6;
++    private static final int NUM_ALPHA_CHANNELS = 7;
  
      // Values for long press animations, picked to most closely match navbar spec.
      private static final float SCALE_TOUCH_ANIMATION_SHRINK = 0.85f;
@@ -43,10 +46,10 @@ index 88997e1..2dcbe64 100644
  
          final int stashedTaskbarHeight = mControllers.taskbarStashController.getStashedHeight();
 diff --git a/quickstep/src/com/android/launcher3/taskbar/TaskbarActivityContext.java b/quickstep/src/com/android/launcher3/taskbar/TaskbarActivityContext.java
-index c20622f..a025e1f 100644
+index a63270a6e5..eef39149b4 100644
 --- a/quickstep/src/com/android/launcher3/taskbar/TaskbarActivityContext.java
 +++ b/quickstep/src/com/android/launcher3/taskbar/TaskbarActivityContext.java
-@@ -233,6 +233,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
+@@ -244,6 +244,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
  
      private static final Uri URI_USER_SETUP_COMPLETE = Secure.getUriFor(Secure.USER_SETUP_COMPLETE);
      private static final Uri URI_NAV_BAR_KIDS_MODE = Secure.getUriFor(Secure.NAV_BAR_KIDS_MODE);
@@ -54,7 +57,7 @@ index c20622f..a025e1f 100644
  
      private static final String TAG = "TaskbarActivityContext";
  
-@@ -289,6 +290,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
+@@ -301,6 +302,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
      private final boolean mIsSafeModeEnabled;
      private final boolean mIsUserSetupComplete;
      private final boolean mIsNavBarKidsMode;
@@ -62,7 +65,7 @@ index c20622f..a025e1f 100644
  
      private boolean mIsDestroyed = false;
  
-@@ -352,6 +354,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
+@@ -370,6 +372,7 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
          SettingsCache settingsCache = SettingsCache.INSTANCE.get(this);
          mIsUserSetupComplete = settingsCache.getValue(URI_USER_SETUP_COMPLETE);
          mIsNavBarKidsMode = settingsCache.getValue(URI_NAV_BAR_KIDS_MODE);
@@ -70,32 +73,32 @@ index c20622f..a025e1f 100644
          mBubbleFeatureConfig =
                  new BubbleFeatureConfigImpl(mWindowContext, getDesktopState(mWindowContext));
  
-@@ -970,6 +973,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
-         return mNavMode == NavigationMode.NO_BUTTON;
+@@ -811,6 +814,10 @@ public class TaskbarActivityContext extends BaseTaskbarContext {
+         return isPhoneMode() && !isThreeButtonNav();
      }
  
 +    public boolean isHideNavHandle() {
 +        return mIsHideNavHandle;
 +    }
 +
-     public boolean imeDrawsImeNavBar() {
-         return mImeDrawsImeNavBar;
-     }
+     /** Returns whether Taskbar draws its own background, vs being translucent for apps to draw. */
+     public boolean drawsTaskbarBackground() {
+         return !isPhoneMode();
 diff --git a/quickstep/src/com/android/launcher3/taskbar/TaskbarManagerImpl.java b/quickstep/src/com/android/launcher3/taskbar/TaskbarManagerImpl.java
-index d8b032a..b0dad16 100644
+index 003f161d0a..d0b4819d0b 100644
 --- a/quickstep/src/com/android/launcher3/taskbar/TaskbarManagerImpl.java
 +++ b/quickstep/src/com/android/launcher3/taskbar/TaskbarManagerImpl.java
-@@ -138,6 +138,9 @@ public class TaskbarManagerImpl {
+@@ -151,6 +151,9 @@ public class TaskbarManagerImpl {
      private static final Uri NAV_BAR_KIDS_MODE = Settings.Secure.getUriFor(
              Settings.Secure.NAV_BAR_KIDS_MODE);
  
 +    private static final Uri HIDE_NAVIGATION_HANDLE_URI = Settings.Secure.getUriFor(
 +            Settings.Secure.HIDE_NAVIGATION_HANDLE);
 +
-     private final Context mBaseContext;
-     private final int mPrimaryDisplayId;
-     private final TaskbarNavButtonCallbacks mNavCallbacks;
-@@ -345,6 +348,12 @@ public class TaskbarManagerImpl {
+     private static final Uri EXTERNAL_DISPLAY_NAVBAR_MODE = Settings.Secure.getUriFor(
+             Settings.Secure.EXTERNAL_DISPLAY_NAVBAR_MODE);
+ 
+@@ -429,6 +432,12 @@ public class TaskbarManagerImpl {
                  v -> onSettingChanged(v, TaskbarActivityContext::isInKidsMode));
          cleanupTasks.addCloseable(getTaskbarUiThread(), navBarKidsModeSafeCloseable);
  

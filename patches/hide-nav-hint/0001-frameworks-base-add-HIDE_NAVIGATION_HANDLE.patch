@@ -8,6 +8,9 @@ Adds a per-user ExtSettings bool that controls whether the gesture
 navigation hint pill is drawn. Default is false (pill shown). Reads
 are restricted to the launcher; Settings keeps read/write.
 
+Rebased onto GrapheneOS 2026120600. NFC now occupies KnownSystemPackage
+id 4, so LAUNCHER is 5.
+
 Apply inside frameworks/base:
   git apply 0001-frameworks-base-add-HIDE_NAVIGATION_HANDLE.patch
 
@@ -22,54 +25,54 @@ Head:   0xALUCARD:hide-nav-hint @ ffdacc31fdc860fc2aa6138c4e5f7972d77b606e
  5 files changed, 11 insertions(+)
 
 diff --git a/core/api/system-current.txt b/core/api/system-current.txt
-index c0df87a6..42ac871b 100644
+index e4b176e972b3..e4d789384750 100644
 --- a/core/api/system-current.txt
 +++ b/core/api/system-current.txt
-@@ -5821,6 +5821,7 @@ package android.ext {
+@@ -7072,6 +7072,7 @@ package android.ext {
    }
  
    public interface KnownSystemPackage {
-+    field public static final int LAUNCHER = 4; // 0x4
++    field public static final int LAUNCHER = 5; // 0x5
      field public static final int SETTINGS = 0; // 0x0
      field public static final int SETUP_WIZARD = 3; // 0x3
      field public static final int SHELL = 1; // 0x1
 diff --git a/core/java/android/ext/KnownSystemPackage.java b/core/java/android/ext/KnownSystemPackage.java
-index bb88a92e..68334602 100644
+index 37245fba566e..7c83a8802dc2 100644
 --- a/core/java/android/ext/KnownSystemPackage.java
 +++ b/core/java/android/ext/KnownSystemPackage.java
-@@ -13,6 +13,7 @@ public interface KnownSystemPackage {
-     int SHELL = 1;
-     int SYSTEM_UI = 2;
+@@ -15,6 +15,7 @@ public interface KnownSystemPackage {
      int SETUP_WIZARD = 3;
-+    int LAUNCHER = 4;
+     @Hide
+     int NFC = 4;
++    int LAUNCHER = 5;
  
-     /** @hide */
+     @Hide
      @IntDef(value = {
-@@ -20,6 +21,7 @@ public interface KnownSystemPackage {
-             SHELL,
+@@ -23,6 +24,7 @@ public interface KnownSystemPackage {
              SYSTEM_UI,
              SETUP_WIZARD,
+             NFC,
 +            LAUNCHER,
      })
      @Retention(RetentionPolicy.SOURCE)
      @interface Enum {}
 diff --git a/core/java/android/ext/KnownSystemPackages.java b/core/java/android/ext/KnownSystemPackages.java
-index 839f04c0..22c1f5ac 100644
+index 20020e79264b..01b81c8b5f5a 100644
 --- a/core/java/android/ext/KnownSystemPackages.java
 +++ b/core/java/android/ext/KnownSystemPackages.java
-@@ -49,6 +49,7 @@ public final class KnownSystemPackages {
-             case KnownSystemPackage.SHELL -> shell;
-             case KnownSystemPackage.SYSTEM_UI -> systemUi;
-             case KnownSystemPackage.SETUP_WIZARD -> setupWizard;
+@@ -48,6 +48,7 @@ public final class KnownSystemPackages {
+     public String getById(@KnownSystemPackage.Enum int id) {
+         return switch (id) {
+             case KnownSystemPackage.NFC -> nfc;
 +            case KnownSystemPackage.LAUNCHER -> launcher;
-             default -> throw new IllegalArgumentException();
-         };
-     }
+             case KnownSystemPackage.SETTINGS -> settings;
+             case KnownSystemPackage.SETUP_WIZARD -> setupWizard;
+             case KnownSystemPackage.SHELL -> shell;
 diff --git a/core/java/android/ext/settings/ExtSettings.java b/core/java/android/ext/settings/ExtSettings.java
-index b0eb63aa..384292dd 100644
+index e4339c71198a..612193c8267a 100644
 --- a/core/java/android/ext/settings/ExtSettings.java
 +++ b/core/java/android/ext/settings/ExtSettings.java
-@@ -104,6 +104,9 @@ public class ExtSettings {
+@@ -91,6 +91,9 @@ public class ExtSettings {
              Setting.Scope.GLOBAL, Settings.Global.ALLOW_CLIPBOARD_READ_BY_DEFAULT,
              defaultBool(R.bool.setting_default_allow_clipboard_read));
  
@@ -80,10 +83,10 @@ index b0eb63aa..384292dd 100644
  
      public static Function<Context, Boolean> defaultBool(@BoolRes int res) {
 diff --git a/core/java/android/provider/Settings.java b/core/java/android/provider/Settings.java
-index 99595a9d..bd66a893 100644
+index 2d921350010a..38e86ccf2803 100644
 --- a/core/java/android/provider/Settings.java
 +++ b/core/java/android/provider/Settings.java
-@@ -7523,6 +7523,10 @@ public final class Settings {
+@@ -7483,6 +7483,10 @@ public final class Settings {
          @Protected(readWrite = KnownSystemPackage.SETTINGS)
          public static final String DISALLOW_DELAYED_LOCKING_ON_USER_STOP = "disallow_delayed_locking_on_user_stop";
  
