@@ -90,7 +90,7 @@ index 2d921350010a..38e86ccf2803 100644
          @Protected(readWrite = KnownSystemPackage.SETTINGS)
          public static final String DISALLOW_DELAYED_LOCKING_ON_USER_STOP = "disallow_delayed_locking_on_user_stop";
  
-+        /** @hide */
++        @Hide
 +        @Protected(read = KnownSystemPackage.LAUNCHER, readWrite = KnownSystemPackage.SETTINGS)
 +        public static final String HIDE_NAVIGATION_HANDLE = "hide_navigation_handle";
 +
