@@ -15,7 +15,9 @@
 #
 # --disable-seedvault (or DISABLE_SEEDVAULT=1) comments out
 #   `PRODUCT_PACKAGES += Seedvault` in build/make/.../media_system.mk,
-#   removing Seedvault from the build. Off by default.
+#   removing Seedvault from the build, and applies patches/disable-backup
+#   so def_backup_enabled is false and def_backup_transport is cleared.
+#   Off by default.
 #
 # --updater-url <URL> (or UPDATER_URL=<URL>) points the Updater app at a custom
 #   OTA server: rewrites the url string + pinned <domain> in packages/apps/Updater
@@ -99,8 +101,10 @@ fi
 if [[ "$disable_seedvault" -eq 1 ]]; then
     echo "==> disabling Seedvault"
     python3 ./patch_seedvault.py --tree "$aosp_abs"
+    echo "==> turning backup off"
+    bash ./patches/disable-backup/apply.sh "$aosp_abs"
 else
-    echo "note: --disable-seedvault not set; leaving Seedvault in the build"
+    echo "note: --disable-seedvault not set; leaving Seedvault and backup in the build"
 fi
 
 if [[ -n "$updater_url" ]]; then

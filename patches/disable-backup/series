@@ -1,0 +1,3 @@
+# Apply from the named project directory. Paths in the patch are relative
+# to that project, not the AOSP root.
+frameworks/base 0001-SettingsProvider-disable-backup.patch

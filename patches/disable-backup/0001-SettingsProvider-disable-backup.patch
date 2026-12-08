@@ -1,0 +1,29 @@
+From: Harishankar G <harishankargaddanakeri@gmail.com>
+Date: Tue, 8 Dec 2026 09:40:00 +0000
+Subject: [PATCH] Turn backup off when Seedvault is removed
+
+def_backup_enabled stays true and def_backup_transport still names
+Seedvault after the package is commented out. Settings then looks for
+a transport that is not in the image.
+
+Apply inside frameworks/base:
+  git apply 0001-SettingsProvider-disable-backup.patch
+---
+ packages/SettingsProvider/res/values/defaults.xml | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/packages/SettingsProvider/res/values/defaults.xml b/packages/SettingsProvider/res/values/defaults.xml
+index 2b0a7269dbb2..bf24c178410f 100644
+--- a/packages/SettingsProvider/res/values/defaults.xml
++++ b/packages/SettingsProvider/res/values/defaults.xml
+@@ -57,8 +57,8 @@
+     <bool name="def_wifi_wakeup_enabled">true</bool>
+     <bool name="def_networks_available_notification_on">true</bool>
+ 
+-    <bool name="def_backup_enabled">true</bool>
+-    <string name="def_backup_transport" translatable="false">com.stevesoltys.seedvault.transport.ConfigurableBackupTransport</string>
++    <bool name="def_backup_enabled">false</bool>
++    <string name="def_backup_transport" translatable="false"></string>
+ 
+     <!-- Default value for whether or not to pulse the notification LED when there is a
+          pending notification -->
